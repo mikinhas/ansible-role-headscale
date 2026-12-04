@@ -46,3 +46,6 @@ headscale_dns_extra_records: []
 # Prefixes
 headscale_prefixes_v4: "100.64.0.0/10"
 headscale_prefixes_v6: "fd7a:115c:a1e0::/48"
+
+# Users
+headscale_users: []

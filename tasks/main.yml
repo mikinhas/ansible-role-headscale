@@ -58,3 +58,44 @@
   retries: 15
   delay: 2
   changed_when: false
+
+- name: Create headscale users
+  become: true
+  community.docker.docker_container_exec:
+    container: "{{ headscale_container_name }}"
+    command: headscale users create {{ item.name | quote }}
+  loop: "{{ headscale_users }}"
+  register: _headscale_users_result
+  changed_when: "'User created' in _headscale_users_result.stdout"
+  failed_when:
+    - _headscale_users_result.rc != 0
+    - "'already exists' not in _headscale_users_result.stderr"
+    - "'UNIQUE constraint failed' not in _headscale_users_result.stderr"
+  when: headscale_users | length > 0
+
+- name: List existing headscale users
+  become: true
+  community.docker.docker_container_exec:
+    container: "{{ headscale_container_name }}"
+    command: headscale users list -o json
+  register: _headscale_existing_users
+  changed_when: false
+  check_mode: false
+
+- name: Set list of users to delete
+  ansible.builtin.set_fact:
+    _headscale_users_to_delete: >-
+      {{ _headscale_existing_users.stdout | from_json
+         | map(attribute='name')
+         | reject('in', headscale_users | map(attribute='name'))
+         | list }}
+
+- name: Delete headscale users not in headscale_users
+  become: true
+  community.docker.docker_container_exec:
+    container: "{{ headscale_container_name }}"
+    command: headscale users destroy --force --name {{ item | quote }}
+  loop: "{{ _headscale_users_to_delete }}"
+  register: _headscale_users_delete_result
+  changed_when: "'User destroyed' in _headscale_users_delete_result.stdout"
+  when: _headscale_users_to_delete | length > 0
