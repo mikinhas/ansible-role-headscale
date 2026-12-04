@@ -1,0 +1,6 @@
+---
+exclude_paths:
+  - .github/
+  - molecule/default/tests/
+mock_roles:
+  - ansible-role-headscale
