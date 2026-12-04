@@ -1,0 +1,6 @@
+---
+- name: Restart headscale
+  become: true
+  community.docker.docker_container:
+    name: "{{ headscale_container_name }}"
+    restart: true

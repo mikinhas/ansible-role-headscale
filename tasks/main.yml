@@ -1,0 +1,60 @@
+---
+- name: Create headscale directories
+  become: true
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ headscale_user }}"
+    group: "{{ headscale_group }}"
+    mode: "0700"
+  loop:
+    - "{{ headscale_data_dir }}"
+    - "{{ headscale_data_dir }}/data"
+    - "{{ headscale_data_dir }}/config"
+
+- name: Create headscale docker network
+  become: true
+  community.docker.docker_network:
+    name: "{{ item.name }}"
+  loop: "{{ headscale_docker_networks }}"
+
+- name: Deploy headscale configuration
+  become: true
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ headscale_data_dir }}/config/config.yaml"
+    owner: "{{ headscale_user }}"
+    group: "{{ headscale_group }}"
+    mode: "0600"
+  notify: Restart headscale
+
+- name: Create headscale container
+  become: true
+  community.docker.docker_container:
+    name: "{{ headscale_container_name }}"
+    image: "{{ headscale_image }}"
+    pull: true
+    restart_policy: unless-stopped
+    volumes: >-
+      {{
+        [headscale_data_dir ~ '/config:/etc/headscale',
+         headscale_data_dir ~ '/data:/var/lib/headscale']
+        + headscale_extra_volumes
+      }}
+    command: serve
+    networks: "{{ headscale_docker_networks if headscale_docker_networks else omit }}"
+    published_ports: "{{ headscale_published_ports }}"
+
+- name: Restart headscale now if its configuration changed
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for headscale to be ready
+  become: true
+  community.docker.docker_container_exec:
+    container: "{{ headscale_container_name }}"
+    command: headscale health
+  register: _headscale_health
+  until: _headscale_health.rc | default(1) == 0
+  retries: 15
+  delay: 2
+  changed_when: false
