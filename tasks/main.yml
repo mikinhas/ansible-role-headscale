@@ -28,6 +28,25 @@
     mode: "0600"
   notify: Restart headscale
 
+- name: Deploy headscale policy file
+  become: true
+  ansible.builtin.template:
+    src: policy.json.j2
+    dest: "{{ headscale_data_dir }}/config/policy.json"
+    owner: "{{ headscale_user }}"
+    group: "{{ headscale_group }}"
+    mode: "0600"
+  notify: Restart headscale
+  when: headscale_policy | bool
+
+- name: Remove headscale policy file
+  become: true
+  ansible.builtin.file:
+    path: "{{ headscale_data_dir }}/config/policy.json"
+    state: absent
+  notify: Restart headscale
+  when: not (headscale_policy | bool)
+
 - name: Create headscale container
   become: true
   community.docker.docker_container:

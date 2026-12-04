@@ -51,3 +51,13 @@ headscale_prefixes_v6: "fd7a:115c:a1e0::/48"
 headscale_users: []
 headscale_preauthkeys_dir: "{{ headscale_data_dir }}/preauthkeys"
 headscale_preauthkeys_regenerate: []
+
+# Policy
+headscale_policy: false
+headscale_policy_acls: []
+headscale_policy_groups: {}
+headscale_policy_tag_owners: {}
+headscale_policy_hosts: {}
+headscale_policy_ssh: []
+headscale_policy_auto_approvers_routes: {}
+headscale_policy_auto_approvers_exit_node: []

@@ -68,4 +68,8 @@ log:
 
 policy:
   mode: file
+{% if headscale_policy | bool %}
+  path: /etc/headscale/policy.json
+{% else %}
   path: ""
+{% endif %}
