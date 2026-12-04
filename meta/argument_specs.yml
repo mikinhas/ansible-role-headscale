@@ -1,0 +1,175 @@
+---
+argument_specs:
+  main:
+    short_description: Deploy Headscale via Docker
+    options:
+      headscale_image:
+        type: str
+        description: Full Docker image reference.
+      headscale_version:
+        type: str
+        description: Headscale Docker image tag.
+      headscale_domain:
+        type: str
+        description: Public domain for the Headscale server.
+      headscale_server_url:
+        type: str
+        description: URL the clients use to reach Headscale.
+      headscale_data_dir:
+        type: path
+        description: Data directory on the host.
+      headscale_user:
+        type: str
+        description: Owner of the files and directories created on the host.
+      headscale_group:
+        type: str
+        description: Group of the files and directories created on the host.
+      headscale_container_name:
+        type: str
+        description: Docker container name.
+      headscale_docker_networks:
+        type: list
+        elements: dict
+        description: Docker networks created and attached to the container.
+        options:
+          name:
+            type: str
+            required: true
+            description: Network name.
+      headscale_published_ports:
+        type: list
+        elements: str
+        description: Host ports published for the container.
+      headscale_extra_volumes:
+        type: list
+        elements: str
+        description: Extra volumes mounted in the container.
+      headscale_listen_addr:
+        type: str
+        description: HTTP listen address.
+      headscale_metrics_listen_addr:
+        type: str
+        description: Metrics endpoint listen address.
+      headscale_grpc_listen_addr:
+        type: str
+        description: gRPC listen address.
+      headscale_tls_cert_path:
+        type: str
+        description: Certificate path inside the container.
+      headscale_tls_key_path:
+        type: str
+        description: Private key path inside the container.
+      headscale_tls_letsencrypt_hostname:
+        type: str
+        description: Hostname for the built-in Let's Encrypt client.
+      headscale_tls_letsencrypt_challenge_type:
+        type: str
+        choices:
+          - HTTP-01
+          - TLS-ALPN-01
+        description: ACME challenge type.
+      headscale_tls_letsencrypt_listen:
+        type: str
+        description: Listen address for the HTTP-01 challenge.
+      headscale_database_path:
+        type: str
+        description: Path to the SQLite database inside the container.
+      headscale_derp_urls:
+        type: list
+        elements: str
+        description: DERP map URLs.
+      headscale_derp_auto_update:
+        type: bool
+        description: Enable automatic DERP map updates.
+      headscale_derp_update_frequency:
+        type: str
+        description: DERP map update frequency.
+      headscale_dns_base_domain:
+        type: str
+        description: Base domain for MagicDNS.
+      headscale_dns_magic_dns:
+        type: bool
+        description: Enable MagicDNS.
+      headscale_dns_nameservers_global:
+        type: list
+        elements: str
+        description: Global DNS nameservers.
+      headscale_dns_extra_records:
+        type: list
+        elements: dict
+        description: Extra DNS records.
+        options:
+          name:
+            type: str
+            required: true
+            description: Record name.
+          type:
+            type: str
+            required: true
+            description: Record type.
+          value:
+            type: str
+            required: true
+            description: Record value.
+      headscale_prefixes_v4:
+        type: str
+        description: IPv4 prefix for the tailnet.
+      headscale_prefixes_v6:
+        type: str
+        description: IPv6 prefix for the tailnet.
+      headscale_users:
+        type: list
+        elements: dict
+        description: Tailnet users, every other user found in Headscale is destroyed.
+        options:
+          name:
+            type: str
+            required: true
+            description: User name.
+          preauthkey:
+            type: bool
+            description: Generate a pre-auth key and store it on the host.
+          expiration:
+            type: str
+            description: Pre-auth key lifetime.
+          approve_routes:
+            type: list
+            elements: str
+            description: Routes auto-approved for this user.
+          exit_node:
+            type: bool
+            description: Auto-approve this user as exit node.
+      headscale_preauthkeys_dir:
+        type: path
+        description: Where generated pre-auth keys are stored on the host.
+      headscale_preauthkeys_regenerate:
+        type: list
+        elements: str
+        description: Names of users whose pre-auth key is created again.
+      headscale_policy:
+        type: bool
+        description: Render and load the policy file.
+      headscale_policy_acls:
+        type: list
+        elements: dict
+        description: ACL rules.
+      headscale_policy_groups:
+        type: dict
+        description: Policy groups.
+      headscale_policy_tag_owners:
+        type: dict
+        description: Tag owners.
+      headscale_policy_hosts:
+        type: dict
+        description: Host aliases.
+      headscale_policy_ssh:
+        type: list
+        elements: dict
+        description: Tailscale SSH rules.
+      headscale_policy_auto_approvers_routes:
+        type: dict
+        description: Extra route approvers.
+      headscale_policy_auto_approvers_exit_node:
+        type: list
+        elements: str
+        description: Extra exit node approvers.

@@ -1,0 +1,58 @@
+{%- set routes = {} -%}
+{%- for route, owners in headscale_policy_auto_approvers_routes.items() -%}
+{%-   set _ = routes.setdefault(route, []).extend(owners) -%}
+{%- endfor -%}
+{%- set exit_node = headscale_policy_auto_approvers_exit_node | list -%}
+{%- for user in headscale_users -%}
+{%-   for route in user.approve_routes | default([]) -%}
+{%-     set _ = routes.setdefault(route, []).append(user.name ~ '@') -%}
+{%-   endfor -%}
+{%-   if user.exit_node | default(false) -%}
+{%-     set _ = exit_node.append(user.name ~ '@') -%}
+{%-   endif -%}
+{%- endfor -%}
+{%- set approved_routes = {} -%}
+{%- for route, owners in routes.items() -%}
+{%-   set _ = approved_routes.update({route: owners | unique | list}) -%}
+{%- endfor -%}
+{%- set auto_approvers = {} -%}
+{%- if approved_routes -%}
+{%-   set _ = auto_approvers.update({'routes': approved_routes}) -%}
+{%- endif -%}
+{%- if exit_node -%}
+{%-   set _ = auto_approvers.update({'exitNode': exit_node | unique | list}) -%}
+{%- endif -%}
+{%- set policy = {} -%}
+{%- if headscale_policy_groups -%}
+{%-   set _ = policy.update({'groups': headscale_policy_groups}) -%}
+{%- endif -%}
+{%- if headscale_policy_tag_owners -%}
+{%-   set _ = policy.update({'tagOwners': headscale_policy_tag_owners}) -%}
+{%- endif -%}
+{%- if headscale_policy_hosts -%}
+{%-   set _ = policy.update({'hosts': headscale_policy_hosts}) -%}
+{%- endif -%}
+{#- Since 0.29 "*" only matches 100.64.0.0/10 and the ULA range -#}
+{%- set acls = headscale_policy_acls | list -%}
+{%- if not acls -%}
+{%-   set tailnet = [headscale_prefixes_v4, headscale_prefixes_v6] -%}
+{%-   set open_dst = [] -%}
+{%-   for prefix in tailnet -%}
+{%-     set _ = open_dst.append(prefix ~ ':*') -%}
+{%-   endfor -%}
+{%-   for route in approved_routes -%}
+{%-     set _ = open_dst.append(route ~ ':*') -%}
+{%-   endfor -%}
+{%-   if exit_node -%}
+{%-     set _ = open_dst.append('autogroup:internet:*') -%}
+{%-   endif -%}
+{%-   set acls = [{'action': 'accept', 'src': tailnet, 'dst': open_dst}] -%}
+{%- endif -%}
+{%- set _ = policy.update({'acls': acls}) -%}
+{%- if auto_approvers -%}
+{%-   set _ = policy.update({'autoApprovers': auto_approvers}) -%}
+{%- endif -%}
+{%- if headscale_policy_ssh -%}
+{%-   set _ = policy.update({'ssh': headscale_policy_ssh}) -%}
+{%- endif -%}
+{{ policy | to_nice_json }}

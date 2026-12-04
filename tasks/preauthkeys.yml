@@ -1,0 +1,63 @@
+---
+- name: Create preauthkeys directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ headscale_preauthkeys_dir }}"
+    state: directory
+    owner: "{{ headscale_user }}"
+    group: "{{ headscale_group }}"
+    mode: "0700"
+
+- name: Check existing preauthkey files
+  become: true
+  ansible.builtin.stat:
+    path: "{{ headscale_preauthkeys_dir }}/{{ item.name }}.key"
+  loop: "{{ headscale_users | selectattr('preauthkey', 'defined') | selectattr('preauthkey') | list }}"
+  register: _preauthkey_files
+
+- name: Set list of users needing a preauthkey
+  ansible.builtin.set_fact:
+    _preauthkey_users: >-
+      {{ ((_preauthkey_files.results | rejectattr('stat.exists') | map(attribute='item') | list)
+          + (_preauthkey_files.results | map(attribute='item')
+             | selectattr('name', 'in', headscale_preauthkeys_regenerate) | list))
+         | unique }}
+
+- name: Get users list from headscale
+  become: true
+  community.docker.docker_container_exec:
+    container: "{{ headscale_container_name }}"
+    command: headscale users list -o json
+  register: _preauthkeys_users_list
+  changed_when: false
+  when: _preauthkey_users | length > 0
+
+- name: Set user ID map
+  ansible.builtin.set_fact:
+    _user_id_map: >-
+      {{ dict(_preauthkeys_users_list.stdout | from_json | map(attribute='name')
+              | zip(_preauthkeys_users_list.stdout | from_json | map(attribute='id'))) }}
+  when: _preauthkeys_users_list is not skipped
+
+- name: Generate preauthkeys for users
+  become: true
+  no_log: true
+  community.docker.docker_container_exec:
+    container: "{{ headscale_container_name }}"
+    command: >-
+      headscale preauthkeys create
+      --user {{ _user_id_map[item.name] }}
+      --expiration {{ item.expiration | default('24h') }}
+  loop: "{{ _preauthkey_users }}"
+  register: _preauthkeys_result
+
+- name: Save preauthkeys to files
+  become: true
+  no_log: true
+  ansible.builtin.copy:
+    content: "{{ item.stdout | trim }}"
+    dest: "{{ headscale_preauthkeys_dir }}/{{ item.item.name }}.key"
+    owner: "{{ headscale_user }}"
+    group: "{{ headscale_group }}"
+    mode: "0600"
+  loop: "{{ _preauthkeys_result.results }}"
