@@ -99,3 +99,15 @@
   register: _headscale_users_delete_result
   changed_when: "'User destroyed' in _headscale_users_delete_result.stdout"
   when: _headscale_users_to_delete | length > 0
+
+- name: Remove preauthkey files for deleted users
+  become: true
+  ansible.builtin.file:
+    path: "{{ headscale_preauthkeys_dir }}/{{ item }}.key"
+    state: absent
+  loop: "{{ _headscale_users_to_delete }}"
+  when: _headscale_users_to_delete | length > 0
+
+- name: Generate preauthkeys
+  ansible.builtin.include_tasks: preauthkeys.yml
+  when: headscale_users | selectattr('preauthkey', 'defined') | selectattr('preauthkey') | list | length > 0

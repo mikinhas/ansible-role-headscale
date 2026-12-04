@@ -49,3 +49,5 @@ headscale_prefixes_v6: "fd7a:115c:a1e0::/48"
 
 # Users
 headscale_users: []
+headscale_preauthkeys_dir: "{{ headscale_data_dir }}/preauthkeys"
+headscale_preauthkeys_regenerate: []
