@@ -1,0 +1,5 @@
+---
+roles:
+  - name: mikinhas.docker
+collections:
+  - name: community.docker
